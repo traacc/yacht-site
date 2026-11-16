@@ -184,11 +184,15 @@ class ArchivedRegattaEntryResource extends Resource
                             ->options(fn (Get $get, ?RegattaEntry $record): array => static::crewMemberOptions(
                                 regattaId: $get('../../regatta_id'),
                                 record: $record,
+                                preferredTeamId: $get('../../team_id'),
+                                selectedMemberIds: array_column($get('../../crew') ?? [], 'team_member_id'),
                             ))
                             ->getSearchResultsUsing(fn (string $search, Get $get, ?RegattaEntry $record): array => static::crewMemberSearchResults(
                                 search: $search,
                                 regattaId: $get('../../regatta_id'),
                                 record: $record,
+                                preferredTeamId: $get('../../team_id'),
+                                selectedMemberIds: array_column($get('../../crew') ?? [], 'team_member_id'),
                             ))
                             ->getOptionLabelUsing(fn (?string $value): ?string => static::crewMemberOptionLabel($value))
                             ->visible(fn (Get $get): bool => ! static::isCrewGuestRow($get))

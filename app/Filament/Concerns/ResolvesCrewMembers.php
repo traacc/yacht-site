@@ -9,6 +9,7 @@ use App\Models\RegattaEntry;
 use App\Models\RegattaEntryCrew;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\CrewMemberSelector;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -34,18 +35,22 @@ trait ResolvesCrewMembers
      *
      * @return array<string, string>
      */
-    public static function crewMemberOptions(?string $regattaId = null, ?string $teamId = null, ?RegattaEntry $record = null): array
+    public static function crewMemberOptions(?string $regattaId = null, ?string $teamId = null, ?RegattaEntry $record = null, ?string $preferredTeamId = null, array $selectedMemberIds = []): array
     {
         if (blank($regattaId) && blank($teamId)) {
             return [];
         }
 
-        return TeamMember::query()
+        $selectedMemberIds = array_merge($selectedMemberIds, $record?->crew()->pluck('team_member_id')->filter()->all() ?? []);
+        $members = TeamMember::query()
             ->where('status', 'active')
             ->when($teamId, fn (Builder $query) => $query->where('team_id', $teamId))
-            ->whereNotIn('id', static::crewTakenMemberIds($regattaId, $record))
+            ->whereNotIn('user_id', static::crewTakenUserIds($regattaId, $record))
             ->with('user')
-            ->get()
+            ->get();
+
+        return app(CrewMemberSelector::class)
+            ->uniqueMembers($members, $preferredTeamId ?? $teamId, $selectedMemberIds)
             ->mapWithKeys(fn (TeamMember $member): array => [
                 $member->id => $member->user?->name ?? 'Неизвестный',
             ])
@@ -59,9 +64,9 @@ trait ResolvesCrewMembers
      *
      * @return array<string, string>
      */
-    public static function crewMemberSearchResults(string $search, ?string $regattaId = null, ?string $teamId = null, ?RegattaEntry $record = null): array
+    public static function crewMemberSearchResults(string $search, ?string $regattaId = null, ?string $teamId = null, ?RegattaEntry $record = null, ?string $preferredTeamId = null, array $selectedMemberIds = []): array
     {
-        return static::filterCrewOptions(static::crewMemberOptions($regattaId, $teamId, $record), $search)
+        return static::filterCrewOptions(static::crewMemberOptions($regattaId, $teamId, $record, $preferredTeamId, $selectedMemberIds), $search)
             + static::crewUserSearchOptions($search, $teamId, static::crewTakenUserIds($regattaId, $record));
     }
 
@@ -242,15 +247,27 @@ trait ResolvesCrewMembers
      */
     protected static function crewTakenUserIds(?string $regattaId, ?RegattaEntry $record = null): array
     {
-        $memberIds = static::crewTakenMemberIds($regattaId, $record);
-
-        if ($memberIds === []) {
+        if (blank($regattaId)) {
             return [];
         }
 
-        return TeamMember::query()
-            ->whereIn('id', $memberIds)
-            ->pluck('user_id')
+        $directUserIds = RegattaEntryCrew::query()
+            ->whereHas('regattaEntry', function (Builder $query) use ($regattaId, $record): void {
+                $query->where('regatta_id', $regattaId);
+
+                if ($record) {
+                    $query->whereKeyNot($record->getKey());
+                }
+            })
+            ->whereNotNull('user_id')
+            ->pluck('user_id');
+
+        return $directUserIds
+            ->merge(TeamMember::query()
+                ->whereIn('id', static::crewTakenMemberIds($regattaId, $record))
+                ->pluck('user_id'))
+            ->unique()
+            ->values()
             ->all();
     }
 
