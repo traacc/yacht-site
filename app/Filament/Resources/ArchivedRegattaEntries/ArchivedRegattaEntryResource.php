@@ -424,13 +424,7 @@ class ArchivedRegattaEntryResource extends Resource
         $members = $team->members()
             ->wherePivot('status', 'active');
 
-        if ($regattaId) {
-            $participatingIds = RegattaEntryCrew::query()
-                ->whereHas('regattaEntry', fn (Builder $q) => $q->where('regatta_id', $regattaId))
-                ->pluck('team_member_id');
-
-            $members->wherePivotNotIn('id', $participatingIds->all());
-        }
+        $members->whereNotIn('users.id', static::crewTakenUserIds($regattaId));
 
         return $members
             ->get()

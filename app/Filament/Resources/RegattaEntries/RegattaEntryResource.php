@@ -644,13 +644,7 @@ class RegattaEntryResource extends Resource
             ->where('team_id', $teamId)
             ->where('status', 'active');
 
-        if ($regattaId) {
-            $participatingIds = RegattaEntryCrew::query()
-                ->whereHas('regattaEntry', fn (Builder $q) => $q->where('regatta_id', $regattaId))
-                ->pluck('team_member_id');
-
-            $query->whereNotIn('id', $participatingIds);
-        }
+        $query->whereNotIn('user_id', static::crewTakenUserIds($regattaId));
 
         return $query
             ->with('user')
