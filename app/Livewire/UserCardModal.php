@@ -80,10 +80,10 @@ class UserCardModal extends Component
             ->with('team')
             ->get()
             ->filter(fn ($m) => $m->team !== null)
-            ->sortBy([
-                fn ($m) => $rolePriority[$m->role] ?? 99,
-                fn ($m) => $m->is_permanent ? 0 : 1,
-                fn ($m) => $m->joined_at?->timestamp ?? PHP_INT_MAX,
+            ->sortBy(fn ($m) => [
+                $rolePriority[$m->role] ?? 99,
+                $m->is_permanent ? 0 : 1,
+                $m->joined_at?->timestamp ?? PHP_INT_MAX,
             ])
             ->first();
 
