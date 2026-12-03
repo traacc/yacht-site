@@ -425,14 +425,19 @@ class GalleryResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                static::seasonFilter(),
+                // Фильтры ограничивают список, но не поиск записи для модалки:
+                // новый черновик ещё не имеет сезона и регаты и не опубликован.
+                static::seasonFilter()
+                    ->excludeWhenResolvingRecord(),
 
                 SelectFilter::make('regatta_id')
                     ->label('Регата')
-                    ->relationship('regatta', 'name'),
+                    ->relationship('regatta', 'name')
+                    ->excludeWhenResolvingRecord(),
 
                 TernaryFilter::make('is_published')
-                    ->label('Опубликовано'),
+                    ->label('Опубликовано')
+                    ->excludeWhenResolvingRecord(),
 
                 TrashedFilter::make(),
             ])
