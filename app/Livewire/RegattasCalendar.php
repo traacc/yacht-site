@@ -95,6 +95,7 @@ class RegattasCalendar extends Component
             'years' => $this->years,   // вызывает метод years()
             'months' => $this->months, // вызывает метод months()
             'legend' => $this->legend,
+            'downloadYear' => app(SeasonCalendar::class)->pdfYear($this->continuous ? null : $this->year),
         ]);
     }
 }

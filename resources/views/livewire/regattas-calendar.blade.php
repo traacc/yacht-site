@@ -32,7 +32,7 @@
             <div class="flex items-center gap-4 flex-col md:flex-row">
                 {{-- Кнопка скачивания PDF --}}
                 <a
-                    href="{{ route('regattas.calendar.pdf', ['year' => $year]) }}"
+                    href="{{ route('regattas.calendar.pdf', ['year' => $downloadYear]) }}"
                     target="_blank"
                     class="inline-flex items-center gap-2 px-4 py-2 bg-[#2D92CE] text-white text-sm font-semibold transition-colors duration-200 shrink-0"
                     title="Скачать календарь регат в PDF"

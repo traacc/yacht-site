@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\RegattaStatus;
 use App\Models\ForeignRegatta;
 use App\Models\Regatta;
 use Illuminate\Support\Collection;
@@ -39,6 +40,28 @@ final class SeasonCalendar
         7 => 'Июль', 8 => 'Август', 9 => 'Сентябрь',
         10 => 'Октябрь', 11 => 'Ноябрь', 12 => 'Декабрь',
     ];
+
+    /** Год PDF: после завершения регат текущего года — следующий, архивный выбор сохраняется. */
+    public function pdfYear(?int $year = null): int
+    {
+        $currentYear = now()->year;
+
+        if ($year !== null && $year !== $currentYear) {
+            return $year;
+        }
+
+        $hasRemainingRegattas = Regatta::query()
+            ->whereHas('season', fn ($query) => $query->where('year', $currentYear))
+            ->whereNotIn('regatta_status', [
+                RegattaStatus::Finished,
+                RegattaStatus::Cancelled,
+                RegattaStatus::Postponed,
+            ])
+            ->get(['date_end', 'time_end'])
+            ->contains(fn (Regatta $regatta): bool => ! $regatta->isFinished());
+
+        return $hasRemainingRegattas ? $currentYear : $currentYear + 1;
+    }
 
     /**
      * Месяцы года, в которых есть хотя бы одно соревнование.
