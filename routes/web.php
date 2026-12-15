@@ -94,7 +94,6 @@ Route::get('/', function () {
         ->where('source_name', '!=', '')
         ->whereNotNull('external_url')
         ->where('external_url', '!=', '')
-        ->orderByDesc('source_published_at')
         ->orderByDesc('published_at')
         ->limit(3)
         ->get();
@@ -1350,7 +1349,6 @@ Route::get('/sailing-news', function () {
         ->where('source_name', '!=', '')
         ->whereNotNull('external_url')
         ->where('external_url', '!=', '')
-        ->orderByDesc('source_published_at')
         ->orderByDesc('published_at')
         ->paginate(12);
 
@@ -1375,7 +1373,6 @@ Route::get('/sailing-news/{news}', function (News $news) {
         ->whereNotNull('external_url')
         ->where('external_url', '!=', '')
         ->where('id', '!=', $news->id)
-        ->orderByDesc('source_published_at')
         ->orderByDesc('published_at')
         ->limit(3)
         ->get();
